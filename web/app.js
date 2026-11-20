@@ -44,13 +44,15 @@ function renderCompany(d){
 function renderEvents(d){
  let b=$('business');b.replaceChildren();if(d.business)b.append(el('p',d.business.summary),link(d.business.source+' ↗',d.business.url),el('small','　'+(d.business.kind||'')+' · '+(d.business.as_of||'—')));else b.append(el('p','尚無已核實的業務摘要。','hint'));
  const quote=state.instrument;
- const entries=$('events'),brief=$('brief');entries.replaceChildren();brief.replaceChildren();
+ const entries=$('filings'),brief=$('brief');entries.replaceChildren();brief.replaceChildren();
  for(const source of d.sources||[]){entries.append(link(source.label,source.url),el('small','　取得 '+tw(source.fetched_at)));if(source.error)entries.append(el('p','更新失敗 · '+source.error,'warn'))}
  if(!d.events.length){const note=d.sources?.some(s=>s.error)?'公告更新失敗，暫無可讀紀錄。':'已收錄的公告中，暫無此公司近期訊息。';brief.append(el('p',note,'hint'));entries.append(el('p',note));}
  for(const [i,e] of d.events.entries()){
    let section=el('details',null,'entry');section.append(el('summary',e.date+'　'+e.kind+'　'+e.title));
    if(e.meeting_date)section.append(el('h3','法說場次 '+e.meeting_date+' '+(e.meeting_time||'')));
-   section.append(el('p',e.detail),link(e.source,e.url));entries.append(section);
+   section.append(el('p',e.detail),link(e.source,e.url));
+   let follow=e.kind==='合約相關公告'?'後續可對照合約是否生效、履約時程與營收認列。':e.kind==='法說會'?'可核對法說簡報中的營收展望、毛利率與資本支出。':/營收|盈餘|財報|股利/.test(e.title)?'可對照本期財報與去年同期，確認營收、淨利或股利變化。':null;
+   if(follow)section.append(el('p',follow,'hint'));entries.append(section);
    if(i<2)brief.append(el('small',e.date+' · '+e.kind),el('p',e.title),...(e.meeting_date?[el('b','法說 '+e.meeting_date+' '+(e.meeting_time||''))]:[]));
  }
  brief.append(btn('查看公告與來源',()=>{setTab('events');$('tabs').scrollIntoView({block:'start'})}));
@@ -59,6 +61,17 @@ function renderEvents(d){
    entries.prepend(el('p',quote.date+' 收盤變動 '+pct(quote.pct)+'，已收錄同日公告 '+same.length+' 則。公告與漲跌的直接因果仍待證實。','hint'));
  }
  for(const r of d.references||[])entries.append(link(r.label+' ↗　',r.url));
+}
+function renderHeadlines(d){
+ const box=$('headlines'),brief=$('headbrief');brief.replaceChildren();box.replaceChildren(el('h3','媒體報導'));
+ const note=el('small','FinMind 新聞索引 · 報導內容為媒體觀點，仍需交叉查證。');
+ box.append(note,el('br'),link('資料集 ↗',d.source_url),el('small','　取得 '+tw(d.fetched_at)));
+ if(d.error)box.append(el('p','更新狀態 · '+d.error,'warn'));
+ if(!d.items.length){box.append(el('p','近 30 日索引暫無此檔報導。','hint'));return}
+ for(const story of d.items){
+   const item=el('p');item.append(el('small',story.date+' · '+story.publisher+'　'),link(story.title,story.url));box.append(item);
+ }
+ const story=d.items[0];brief.append(el('hr'),el('h3','近期媒體報導'),el('small',story.date+' · '+story.publisher),el('br'),link(story.title,story.url));
 }
 function renderFlows(d){const box=$('chips');box.replaceChildren();for(const k of ['institutions','holders','brokers']){const s=d[k];box.append(el('h3',s.label+(s.date?'　'+s.date:'')));if(s.rows.length)box.append(table(s.columns,s.rows));else if(k!=='brokers')box.append(el('p',s.status==='unavailable'?'來源暫時無法取得':'來源沒有此標的紀錄','hint'));if(s.error)box.append(el('p','來源狀態 · '+s.error,'warn'));box.append(el('p',s.note,'hint'),link(s.source+' ↗',s.source_url),el('small',s.fetched_at?'　取得 '+tw(s.fetched_at):''),el('hr'))}}
 function params(){return '?symbol='+encodeURIComponent(state.symbol)+'&market='+state.market}
@@ -69,7 +82,7 @@ async function select(symbol,market,scroll=false){
  controller?.abort();controller=new AbortController();state.serial++;state.quote=null;state.symbol=symbol;state.market=market;state.instrument=state.all.find(x=>x.symbol===symbol&&x.market===market);state.history=null;$('current').textContent='—';$('currentdate').textContent='';
  $('historysource').textContent='正在取得 '+symbol+' 的日線';const q=state.instrument;$('ticker').textContent=symbol+' · '+market;$('name').textContent=q?.name||symbol;$('price').textContent=fmt(q?.close);
  $('move').textContent=q?.pct!=null?pct(q.pct):'';$('move').className=q?.pct>0?'up':'dn';$('asof').textContent=q?market+' 盤後 · '+q.date:'等待最近日線';
- for(const id of ['profile','business','brief','fullname','finance','events','chips','historysource','rationale','depth'])$(id).textContent='載入中…';
+ for(const id of ['profile','business','brief','fullname','finance','filings','headlines','headbrief','chips','historysource','rationale','depth'])$(id).textContent='載入中…';
  $('cutoff').textContent='';$('outlooks').replaceChildren();resetBars();syncWatch();
  if(scroll)window.scrollTo({top:0,behavior:'smooth'});
  history.replaceState(null,'','#'+market+':'+symbol);document.title=symbol+' '+(q?.name||'')+' · ATLAS 個股研究';
@@ -78,9 +91,10 @@ async function select(symbol,market,scroll=false){
    if(state.quote)renderQuote(state.quote);
    $('historysource').textContent=d.source+' · '+d.basis+' · 取得 '+tw(d.fetched_at)+(d.error?' · 更新失敗，顯示最後版本':'');
  },m=>{$('current').textContent='資料不足';$('historysource').textContent=m;$('rationale').textContent='缺少有效日線，無法產生情境。'});
+ guarded('/api/headlines'+params(),renderHeadlines,m=>{$('headlines').textContent=m;$('headbrief').textContent='媒體索引暫無資料。'});
  refreshQuote();
  guarded('/api/company'+params(),renderCompany,m=>{$('finance').textContent=m;$('profile').textContent=m;$('fullname').textContent=q?.name||symbol});
- guarded('/api/events'+params(),renderEvents,m=>{for(const id of ['events','brief','business'])$(id).textContent=m});
+ guarded('/api/events'+params(),renderEvents,m=>{for(const id of ['filings','brief','business'])$(id).textContent=m});
  if(state.tab==='chips')flows();
 }
 function syncWatch(){const has=state.watch.includes(state.symbol);$('star').textContent=has?'★ 已追蹤':'☆ 追蹤';$('star').disabled=!state.watchOK;$('watch').replaceChildren();for(const s of state.watch){const r=state.all.find(x=>x.symbol===s);$('watch').append(btn(s+' '+(r?.name||''),()=>select(s,r?.market||'TWSE',true)))}}

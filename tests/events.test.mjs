@@ -64,3 +64,11 @@ test('rejects cross-company tax response and falls back to the official sector o
   assert.equal(result.business.as_of, '2026-11-17');
   assert.equal(result.sources.find(s=>s.url.includes('eip.fia')).error, '統一編號不符');
 });
+
+import {parseHeadlines} from '../worker/headlines.js';
+test('news indexing preserves original attribution and date, deduplicates, and rejects mixed tickers',()=>{
+ const article={stock_id:'2330',title:'測試標題',source:'測試來源',date:'2026-11-19 13:00:00',link:'https://example.org/report'};
+ const read=data=>parseHeadlines({status:200,data},'2330');
+ assert.deepEqual(read([article,article,{...article,link:'javascript:0'}]),[{title:article.title,publisher:article.source,date:'2026-11-19',url:article.link}]);
+ assert.throws(()=>read([{...article,stock_id:'2317'}]));
+});
