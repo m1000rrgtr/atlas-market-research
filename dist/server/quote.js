@@ -27,8 +27,10 @@ export async function getQuote(symbol,market,env,remote) {
   if (old && Date.now()-Date.parse(old.fetched_at)<45000) return old;
   const channel = (market==='TWSE'?'tse':'otc')+'_'+symbol+'.tw';
   try {
-    const r = await remote('https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch='+channel+'&json=1&delay=0');
-    const fresh = parseQuote(await r.json(),symbol,market);
+    const base = 'https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch='+channel;
+    let fresh;
+    try { fresh=parseQuote(await (await remote(base+'&json=1&delay=0')).json(),symbol,market); }
+    catch { fresh=parseQuote(await (await remote(base)).json(),symbol,market); }
     if (old && old.date+' '+old.time>fresh.date+' '+fresh.time) return old;
     await env.BUCKET.put(key,JSON.stringify(fresh));
     return fresh;

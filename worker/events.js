@@ -88,6 +88,11 @@ async function cached(env, key, ttl, refresh) {
 async function readFeed(market, env, remote) {
   return cached(env, 'filings/v2/' + market, 3600000, async (previous, now) => {
     const raw = await (await remote(FEEDS[market][1])).json();
+    return mergeFilings(market,raw,previous,now);
+  });
+}
+
+export function mergeFilings(market,raw,previous,now) {
     if (!Array.isArray(raw)) throw Error('重大訊息來源格式異常');
     const entries = raw.map(row => parseFiling(row, market)).filter(Boolean);
     if (raw.length && !entries.length) throw Error('無法辨識公告格式');
@@ -98,7 +103,6 @@ async function readFeed(market, env, remote) {
     }
     return {entries: [...unique.values()].sort((a,b) =>
       (b.date + (b.time ?? '')).localeCompare(a.date + (a.time ?? '')))};
-  });
 }
 
 async function lookupBusiness(symbol, market, env, remote) {
