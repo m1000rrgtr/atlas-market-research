@@ -1,4 +1,4 @@
-import {parseGoogleNews} from './headlines.js';
+import {parseFinMind,parseGoogleNews} from './headlines.js';
 
 const INDEX_URL = 'https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json&date=';
 const newsUrl = query => 'https://news.google.com/rss/search?q=' + encodeURIComponent(query + ' when:2d') + '&hl=en-US&gl=US&ceid=US:en';
@@ -58,11 +58,14 @@ export function buildView(index, markets, headlines, fetchedAt) {
 }
 
 export async function getHome(markets, env, remote) {
-  const object = await env.BUCKET.get('home/v2'), old = object ? await object.json() : null;
+  const object = await env.BUCKET.get('home/v3'), old = object ? await object.json() : null;
   if (old && Date.now() - Date.parse(old.fetched_at) < 20 * 60 * 1000) return old;
   const now = Date.now(), month = new Date(now + 8 * 3600000).toISOString().slice(0, 7).replace('-', '') + '01';
+  const start = new Date(now - 48 * 3600000).toISOString().slice(0,10);
+  const stockNews = ['2330','2317','2454'].map(symbol => 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockNews&data_id=' + symbol + '&start_date=' + start);
   const results = await Promise.allSettled([remote(INDEX_URL + month).then(response => response.json()).then(parseIndex),
-    ...HOME_NEWS.map(url => remote(url).then(response => response.text()).then(xml => parseGoogleNews(xml, now)))]);
+    ...HOME_NEWS.map(url => remote(url).then(response => response.text()).then(xml => parseGoogleNews(xml, now))),
+    ...stockNews.map((url,index) => remote(url).then(response => response.json()).then(data => parseFinMind(data,['2330','2317','2454'][index],now)))]);
   const index = results[0].status === 'fulfilled' ? results[0].value : old?.index ?? [];
   const seen = new Set();
   const fetchedHeadlines = results.slice(1).flatMap(result => result.status === 'fulfilled' ? result.value : []).filter(item => {
@@ -75,6 +78,6 @@ export async function getHome(markets, env, remote) {
   const data = {...buildView(index, markets, headlines, new Date(now).toISOString()),
     source_url: INDEX_URL + month, news_source_url: HOME_NEWS[0],
     errors: results.flatMap(result => result.status === 'rejected' ? [String(result.reason?.message ?? result.reason)] : [])};
-  await env.BUCKET.put('home/v2', JSON.stringify(data));
+  await env.BUCKET.put('home/v3', JSON.stringify(data));
   return data;
 }
