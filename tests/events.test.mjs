@@ -65,10 +65,14 @@ test('rejects cross-company tax response and falls back to the official sector o
   assert.equal(result.sources.find(s=>s.url.includes('eip.fia')).error, '統一編號不符');
 });
 
-import {parseHeadlines} from '../worker/headlines.js';
-test('news indexing preserves original attribution and date, deduplicates, and rejects mixed tickers',()=>{
- const article={stock_id:'2330',title:'測試標題',source:'測試來源',date:'2026-11-19 13:00:00',link:'https://example.org/report'};
- const read=data=>parseHeadlines({status:200,data},'2330');
- assert.deepEqual(read([article,article,{...article,link:'javascript:0'}]),[{title:article.title,publisher:article.source,date:'2026-11-19',url:article.link}]);
+import {parseFinMind,parseGoogleNews} from '../worker/headlines.js';
+test('news indexing enforces a strict 48-hour timestamp and keeps attribution',()=>{
+ const now=Date.parse('2026-12-02T08:00:00Z');
+ const article={stock_id:'2330',title:'測試標題',source:'測試來源',date:'2026-12-02 13:00:00',link:'https://example.org/report'};
+ const read=data=>parseFinMind({status:200,data},'2330',now);
+ assert.equal(read([article]).length,1);
+ assert.equal(read([{...article,date:'2026-11-29 13:00:00'}]).length,0);
  assert.throws(()=>read([{...article,stock_id:'2317'}]));
+ const xml='<item><title>Global report</title><link>https://news.example/report</link><pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate><source>Example News</source></item>';
+ assert.equal(parseGoogleNews(xml,now)[0].publisher,'Example News');
 });

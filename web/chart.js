@@ -1,4 +1,4 @@
-let bars=[], offset=0, cursor=null;
+let bars=[], offset=0, cursor=null, pointerX=0, pointerY=0;
 function resetBars(){
   bars=indicators(aggregateBars(state.history?.rows||[],$('period').value));offset=0;cursor=null;draw();
 }
@@ -49,9 +49,17 @@ function draw(){
   }
   text(a[0].date,left,h-6);text(a.at(-1).date,Math.max(left,right-64),h-6);
   const idx=Math.min(a.length-1,Math.max(0,cursor??a.length-1)),r=a[idx];
-  if(cursor!==null){ctx.setLineDash([3,3]);line(x(idx),top,x(idx),subEnd,'#aac4ca');line(left,y(r.close),right,y(r.close),'#677c8c');ctx.setLineDash([])}
+  if(cursor!==null){ctx.setLineDash([3,3]);line(x(idx),top,x(idx),subEnd,'#aac4ca');line(left,y(r.close),right,y(r.close),'#677c8c');ctx.setLineDash([]);ctx.beginPath();ctx.arc(x(idx),y(r.close),4,0,Math.PI*2);ctx.fillStyle='#e6edf5';ctx.fill()}
   $('legend').textContent=r.date+'　開 '+fmt(r.open)+'　高 '+fmt(r.high)+'　低 '+fmt(r.low)+'　收 '+fmt(r.close)+'　量 '+fmt(r.volume)+' 股'+(sub==='rsi'?'　RSI '+fmt(r.rsi):sub==='macd'?'　DIF '+fmt(r.dif)+'　訊號 '+fmt(r.macdSignal):'')+overlays.filter(([k])=>k.startsWith('ma')).map(([k])=>'　'+k.toUpperCase()+' '+fmt(r[k])).join('');
   $('chartdate').textContent=state.symbol+'　'+a[0].date+' – '+a.at(-1).date;
+  const tip=$('charttip');
+  if(cursor!==null){
+    tip.hidden=false;
+    tip.replaceChildren(el('b',r.date),el('span','開 '+fmt(r.open)+'　高 '+fmt(r.high)+'　低 '+fmt(r.low)),el('span','收 '+fmt(r.close)+'　量 '+fmt(r.volume)+' 股'),el('span','MA5 '+fmt(r.ma5)+'　MA10 '+fmt(r.ma10)));
+    const tipWidth=190,tipHeight=92;
+    tip.style.left=Math.max(8,Math.min(w-tipWidth-8,pointerX+14))+'px';
+    tip.style.top=Math.max(8,Math.min(h-tipHeight-8,pointerY+14))+'px';
+  }else tip.hidden=true;
 }
 function setupChart(){
   for(const id of ['mode','window','ma5','ma10','ma20','band','sub'])$(id).onchange=()=>{cursor=null;draw()};
@@ -59,8 +67,8 @@ function setupChart(){
   $('older').onclick=()=>{offset=Math.min(Math.max(0,bars.length-Number($('window').value)),offset+Math.ceil(Number($('window').value)/2));cursor=null;draw()};
   $('latest').onclick=()=>{offset=0;cursor=null;draw()};
   const canvas=$('plot');
-  canvas.onpointermove=e=>{const rect=canvas.getBoundingClientRect();cursor=Math.floor((e.clientX-rect.left-4)/(rect.width-59)*visibleBars().length);draw()};
-  canvas.onpointerleave=()=>{cursor=null;draw()};
+  canvas.onpointermove=e=>{const rect=canvas.getBoundingClientRect();pointerX=e.clientX-rect.left;pointerY=e.clientY-rect.top;cursor=Math.max(0,Math.min(visibleBars().length-1,Math.floor((pointerX-4)/(rect.width-59)*visibleBars().length)));draw()};
+  canvas.onpointerleave=()=>{cursor=null;$('charttip').hidden=true;draw()};
   canvas.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();cursor=Math.max(0,Math.min(visibleBars().length-1,(cursor??visibleBars().length-1)+(e.key==='ArrowLeft'?-1:1)));draw()}};
   new ResizeObserver(draw).observe(canvas);
 }

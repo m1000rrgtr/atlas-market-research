@@ -15,15 +15,15 @@ const INDUSTRIES = {
 const TAX = 'https://eip.fia.gov.tw/OAI/api/businessRegistration/';
 const DAY = 86400000;
 const BUSINESS = {
-  'TWSE:2454': ['設計手機、家庭娛樂裝置及物聯網設備使用的系統單晶片。', '聯發科技公司簡介', 'https://www.mediatek.com/zh-tw/company/discover'],
-  'TWSE:3231': ['為客戶設計及製造筆記型電腦、伺服器、儲存與通訊設備，亦提供售後服務。', '緯創企業概況', 'https://www.wistron.com/ch/AboutWistron/CompanyProfile'],
-  'TWSE:2382': ['開發及製造筆記型電腦與伺服器，亦供應雲端運算系統。', '廣達公司簡介', 'https://www.quantatw.com/quanta/chinese/about/company.aspx'],
-  'TWSE:2408': ['開發及製造動態隨機存取記憶體（DRAM），應用於手機、伺服器及資料中心等設備。', '南亞科技公司簡介', 'https://www.nanya.com/tw/About'],
-  'TPEX:5274': ['設計雲端設備的控制晶片，包括可遠端監看及管理伺服器的 BMC。', '信驊公司簡介', 'https://www.aspeedtech.com/tw/about_vision/'],
-  'TPEX:8299': ['開發快閃記憶體控制晶片與儲存方案，應用於固態硬碟、記憶卡及 USB 隨身碟。', '群聯公司簡介', 'https://www.phison.com/zh-tw/about/'],
-  'TWSE:2330': ['受晶片設計公司委託，提供積體電路製造服務。', '台積公司投資人關係', 'https://investor.tsmc.com/chinese/fundamentals'],
-  'TWSE:2317': ['為客戶開發及製造資通訊產品，包括手機、個人電腦等產品的關鍵模組與整機。', '鴻海集團組織與職掌', 'https://www.honhai.com/zh-tw/investor-relations/corporate-governance/organization'],
-  'TPEX:6187': ['設計、製造半導體封裝與電子產業的自動化設備，產品涵蓋點膠、貼合與光學檢測。', '萬潤科技產品資訊', 'https://www.allring-tech.com.tw/product.htm'],
+  'TWSE:2330': {summary:'台積電是專業積體電路製造服務公司，替全球晶片設計客戶生產邏輯晶片，並提供先進封裝與相關製造服務。', profit_model:'主要依晶圓製造與先進封裝的出貨量、製程組合和平均售價取得收入。先進製程利用率、產品良率及美元計價收入會影響獲利能力。', focus:'近期布局以先進製程、特殊製程及先進封裝產能為主；實際投資進度以公司董事會、法說與重大訊息為準。', outlook:'AI 與高效能運算需求是中長期成長動能，需持續觀察資本支出、海外廠成本、客戶庫存與地緣政治風險。', source:'台積公司投資人關係', url:'https://investor.tsmc.com/chinese/fundamentals'},
+  'TWSE:2317': {summary:'鴻海提供電子產品設計、零組件與整機製造服務，涵蓋消費電子、雲端網路、電腦終端與相關平台。', profit_model:'收入主要來自大型品牌客戶的產品製造與供應鏈服務。獲利受產品組合、規模效率、零組件成本、匯率及新事業投資影響。', focus:'近期布局可從 AI 伺服器、雲端網路產品、電動車與零組件相關公告追蹤，投資金額以公司申報為準。', outlook:'AI 伺服器需求可能改善產品組合，消費電子景氣、客戶集中、價格競爭及新事業投入仍是主要變數。', source:'鴻海集團組織與職掌', url:'https://www.honhai.com/zh-tw/investor-relations/corporate-governance/organization'},
+  'TWSE:2454': {summary:'聯發科是無晶圓廠 IC 設計公司，產品涵蓋手機、智慧家庭、連網裝置、車用與資料中心等系統單晶片。', profit_model:'透過銷售晶片與平台方案取得收入，獲利取決於產品組合、晶圓成本、研發投入與高階產品滲透率。', focus:'持續投入高階行動運算、連網技術、車用與資料中心晶片，實際進度以公司法說與公告為準。', outlook:'高階手機、邊緣 AI 與新市場是成長來源，終端需求、同業競爭和先進製程成本是風險。', source:'聯發科技公司簡介', url:'https://www.mediatek.com/zh-tw/company/discover'},
+  'TWSE:2382': {summary:'廣達是資訊產品設計與製造服務商，主要供應筆記型電腦、伺服器、雲端運算及企業級解決方案。', profit_model:'以大量製造、供應鏈管理與客製化設計服務取得收入，伺服器比重、零組件成本與產能效率影響毛利。', focus:'近期布局以雲端資料中心和 AI 伺服器產能為重點，實際擴產與資本支出以公司公告為準。', outlook:'雲端業者資本支出是主要動能，零組件供應、客戶集中及伺服器專案時程可能造成波動。', source:'廣達公司簡介', url:'https://www.quantatw.com/quanta/chinese/about/company.aspx'},
+  'TWSE:3231': {summary:'緯創提供筆電、伺服器、儲存與通訊設備的設計製造及售後服務，客戶以全球科技品牌為主。', profit_model:'主要依客戶委託製造量、產品組合及供應鏈效率賺取收入，伺服器比重與新產能利用率會影響獲利。', focus:'近期布局集中於 AI 伺服器與相關海外產能，投資進度以重大訊息和董事會公告為準。', outlook:'AI 基礎建設需求提供機會，擴產執行、客戶集中、原料與匯率仍需追蹤。', source:'緯創企業概況', url:'https://www.wistron.com/ch/AboutWistron/CompanyProfile'},
+  'TWSE:2408': {summary:'南亞科技開發及製造 DRAM，產品用於伺服器、行動裝置、消費電子與工業設備。', profit_model:'透過記憶體晶片出貨取得收入，售價、供需循環、製程成本與產能利用率直接影響毛利。', focus:'持續投入新世代 DRAM 製程與產能建置，實際資本支出與量產時程以公司公告為準。', outlook:'AI 伺服器可能帶動記憶體需求，產業供給擴張、價格循環和量產良率是主要風險。', source:'南亞科技公司簡介', url:'https://www.nanya.com/tw/About'},
+  'TPEX:5274': {summary:'信驊設計伺服器遠端管理晶片，核心產品 BMC 用於資料中心伺服器的監控與管理。', profit_model:'透過銷售高附加價值伺服器管理晶片取得收入，伺服器平台滲透、產品單價與研發投入影響獲利。', focus:'持續開發新一代 BMC 與資料中心相關晶片，實際進度以公司法說及公告為準。', outlook:'AI 資料中心建置是需求動能，平台轉換、競爭與客戶採用時程是主要變數。', source:'信驊公司簡介', url:'https://www.aspeedtech.com/tw/about_vision/'},
+  'TPEX:8299': {summary:'群聯開發 NAND 快閃記憶體控制晶片與儲存解決方案，應用於 SSD、記憶卡與嵌入式設備。', profit_model:'收入來自控制晶片及整合儲存方案，NAND 價格、產品組合、客製化服務及庫存評價影響獲利。', focus:'近期布局以企業級與高效能 SSD、車用及嵌入式儲存為主，實際投資以公告為準。', outlook:'AI 與資料中心儲存需求提供機會，記憶體價格循環、庫存與同業競爭仍是風險。', source:'群聯公司簡介', url:'https://www.phison.com/zh-tw/about/'},
+  'TPEX:6187': {summary:'萬潤設計與製造半導體封裝和電子產業自動化設備，產品涵蓋點膠、貼合、搬運與光學檢測。', profit_model:'透過設備銷售、客製化整合與售後服務取得收入，訂單認列時程、設備組合及客戶資本支出影響獲利。', focus:'近期布局可從先進封裝、自動化設備擴充及重大設備訂單公告追蹤，實際金額以公司申報為準。', outlook:'先進封裝擴產可能帶動設備需求，客戶資本支出遞延、訂單集中與驗收時程是主要風險。', source:'萬潤科技產品資訊', url:'https://www.allring-tech.com.tw/product.htm'},
 };
 
 function calendarDate(value) {
@@ -107,8 +107,7 @@ export function mergeFilings(market,raw,previous,now) {
 
 async function lookupBusiness(symbol, market, env, remote) {
   const profile = BUSINESS[market + ':' + symbol];
-  if (profile) return {business: {summary: profile[0], source: profile[1],
-    url: profile[2], as_of: '2026-11-20', kind: '公司業務簡介'}, sources: []};
+  if (profile) return {business: {...profile, as_of: new Date().toISOString().slice(0,10), kind: '公司業務與獲利模式'}, sources: []};
   const sources = [];
   const source = (label, url, result) => sources.push({
     label, url, fetched_at: result.fetched_at, error: result.error ?? null,
@@ -183,7 +182,8 @@ export async function getCompanyContext(symbol, market, env, remote) {
   const [feed, context] = await Promise.all([readFeed(market, env, remote), lookupBusiness(symbol, market, env, remote)]);
   const business = context.business;
   const events = (feed.entries ?? []).filter(e => e.symbol === symbol).slice(0, 25);
-  return {symbol, market, business, events,
+  const recent_updates = events.filter(event => /投資|擴產|資本支出|取得|處分|建廠|設備|合資|訂單|合約/.test(event.title)).slice(0, 4);
+  return {symbol, market, business, events, recent_updates,
     sources: [{label: FEEDS[market][0], url: FEEDS[market][1], fetched_at: feed.fetched_at, error: feed.error}, ...context.sources],
     notes: ['顯示已收錄的公司申報公告。法說時間以公告內列示的場次為準；合約分類也可能包括更正與終止。'],
     references: [{label:'公開資訊觀測站 · 法人說明會一覽表',url:'https://mops.twse.com.tw/mops/#/web/t100sb02_1'},
