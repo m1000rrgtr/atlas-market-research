@@ -22,6 +22,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: npm ci
       - run: npm test
       - run: npm run build
       - name: Deploy Worker
@@ -29,4 +30,5 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: 4.46.0
           command: deploy
