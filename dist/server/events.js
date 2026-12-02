@@ -152,6 +152,9 @@ async function lookupBusiness(symbol, market, env, remote) {
     source(label, url, tax);
     if (tax.activities?.length) return {business: {
       summary: '稅籍登記的營業項目包括' + tax.activities.join('、') + '。',
+      profit_model: '公司透過已登記的產品或服務取得收入；各業務收入比重、定價方式與毛利結構需以公司最新年報或法說資料確認。',
+      focus: '近期投資與擴產以公司重大訊息、董事會公告及法說資料為準，ATLAS 會在下方列出已取得的相關公告。',
+      outlook: '後續可觀察所屬產業需求、營收成長、毛利率、資本支出與訂單能見度；資料不足時不推測未公開的業務占比。',
       source: label, url, as_of: tax.fetched_at.slice(0,10), kind: '稅籍登記行業',
     }, sources};
   }
@@ -174,6 +177,9 @@ async function lookupBusiness(symbol, market, env, remote) {
   source(label, url, industry);
   const item = industry.industries?.[symbol];
   return {business: item ? {summary: '最近一期月營收申報的產業分類為「' + item.name + '」。',
+    profit_model: '目前能確認所屬產業分類，實際產品、服務與獲利來源需以公司年報、法說及公開資訊觀測站申報為準。',
+    focus: '近期投資與重大布局請以下方公司公告為準，未取得公司來源時不推測投資內容或金額。',
+    outlook: '可持續觀察產業景氣、營收、毛利率與資本支出變化，並核對公司後續公開說明。',
     source: label, url, as_of: item.date ?? industry.fetched_at.slice(0,10), kind: '交易所產業分類'} : null, sources};
 }
 
