@@ -14,7 +14,8 @@ async function get(env,key){const o=await env.BUCKET.get(key);return o?o.json():
 async function put(env,key,x){await env.BUCKET.put(key,JSON.stringify(x),{httpMetadata:{contentType:'application/json'}});}
 async function remote(url){
   const attempt=async target=>{
-    const r=await fetch(target,{signal:AbortSignal.timeout(12000),headers:{'User-Agent':'ATLAS-personal-research/0.2'}});
+    const timeout=target.includes('/afterTrading/dailyQuotes')?35000:12000;
+    const r=await fetch(target,{signal:AbortSignal.timeout(timeout),headers:{'User-Agent':'ATLAS-personal-research/0.2'}});
     if(!r.ok)throw Error('來源 HTTP '+r.status);
     return r;
   };
