@@ -1,0 +1,3 @@
+# Used only for local Cloudflare Worker development. Do not commit secrets.
+CLOUDFLARE_ACCOUNT_ID=
+CLOUDFLARE_API_TOKEN=
