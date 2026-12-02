@@ -1,7 +1,8 @@
 import {parseGoogleNews} from './headlines.js';
 
 const INDEX_URL = 'https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json&date=';
-const HOME_NEWS = 'https://news.google.com/rss/search?q=' + encodeURIComponent('(Taiwan stocks OR TSMC OR semiconductor OR AI OR tariff OR Federal Reserve OR oil) when:2d') + '&hl=en-US&gl=US&ceid=US:en';
+const newsUrl = query => 'https://news.google.com/rss/search?q=' + encodeURIComponent(query + ' when:2d') + '&hl=en-US&gl=US&ceid=US:en';
+const HOME_NEWS = [newsUrl('Taiwan stock'), newsUrl('TSMC AI semiconductor'), newsUrl('tariff Federal Reserve technology')];
 
 const number = value => {
   const parsed = Number(String(value ?? '').replaceAll(',', ''));
@@ -57,19 +58,23 @@ export function buildView(index, markets, headlines, fetchedAt) {
 }
 
 export async function getHome(markets, env, remote) {
-  const object = await env.BUCKET.get('home/v1'), old = object ? await object.json() : null;
+  const object = await env.BUCKET.get('home/v2'), old = object ? await object.json() : null;
   if (old && Date.now() - Date.parse(old.fetched_at) < 20 * 60 * 1000) return old;
   const now = Date.now(), month = new Date(now + 8 * 3600000).toISOString().slice(0, 7).replace('-', '') + '01';
-  const results = await Promise.allSettled([
-    remote(INDEX_URL + month).then(response => response.json()).then(parseIndex),
-    remote(HOME_NEWS).then(response => response.text()).then(xml => parseGoogleNews(xml, now)),
-  ]);
+  const results = await Promise.allSettled([remote(INDEX_URL + month).then(response => response.json()).then(parseIndex),
+    ...HOME_NEWS.map(url => remote(url).then(response => response.text()).then(xml => parseGoogleNews(xml, now)))]);
   const index = results[0].status === 'fulfilled' ? results[0].value : old?.index ?? [];
-  const headlines = results[1].status === 'fulfilled' ? results[1].value.slice(0, 12) : old?.headlines ?? [];
+  const seen = new Set();
+  const fetchedHeadlines = results.slice(1).flatMap(result => result.status === 'fulfilled' ? result.value : []).filter(item => {
+    const key = item.title.toLowerCase().replace(/\W/g, '').slice(0, 80);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);return true;
+  }).sort((a,b)=>b.published_at.localeCompare(a.published_at)).slice(0,12);
+  const headlines = fetchedHeadlines.length ? fetchedHeadlines : old?.headlines ?? [];
   if (!index.length) throw Error('目前無法取得加權指數，請稍後再試');
   const data = {...buildView(index, markets, headlines, new Date(now).toISOString()),
-    source_url: INDEX_URL + month, news_source_url: HOME_NEWS,
+    source_url: INDEX_URL + month, news_source_url: HOME_NEWS[0],
     errors: results.flatMap(result => result.status === 'rejected' ? [String(result.reason?.message ?? result.reason)] : [])};
-  await env.BUCKET.put('home/v1', JSON.stringify(data));
+  await env.BUCKET.put('home/v2', JSON.stringify(data));
   return data;
 }
